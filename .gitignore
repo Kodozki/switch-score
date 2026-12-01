@@ -1,0 +1,9 @@
+# Raw data from NBA.com, databallr and Basketball Reference: refetch with ./refresh.sh
+raw/
+raw27/
+venv/
+_rebuild/
+*.log
+effective-height.html
+__pycache__/
+.DS_Store

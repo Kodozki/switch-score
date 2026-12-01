@@ -1,0 +1,635 @@
+<title>Switch Score</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: Switch Score intro and method, then the Switch scatter and the lineup finder side by side (stacked on narrow screens), then Effective Height as a secondary section, then the sortable leaderboard. */
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --fg: #1a1f28;
+  --muted: #5c6574;
+  --line: #dde1e7;
+  --grid: #e9ecf0;
+  --tall: #d4480f;
+  --short: #1f74c9;
+  --tall-soft: rgba(212, 72, 15, 0.13);
+  --short-soft: rgba(31, 116, 201, 0.13);
+  --focus: #1f74c9;
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11141a; --surface: #191d25; --fg: #e5e8ed; --muted: #9aa3b1; --line: #2a303b; --grid: #222833;
+    --tall: #ff8a4c; --short: #5eaaf2; --tall-soft: rgba(255, 138, 76, 0.16); --short-soft: rgba(94, 170, 242, 0.16);
+    --focus: #5eaaf2; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11141a; --surface: #191d25; --fg: #e5e8ed; --muted: #9aa3b1; --line: #2a303b; --grid: #222833;
+  --tall: #ff8a4c; --short: #5eaaf2; --tall-soft: rgba(255, 138, 76, 0.16); --short-soft: rgba(94, 170, 242, 0.16);
+  --focus: #5eaaf2; color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+}
+main { max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
+main > *, .duo > * { min-width: 0; }
+.duo { display: grid; gap: 40px; min-width: 0; }
+@media (min-width: 1100px) {
+  .duo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 24px; align-items: start; }
+  .chart-panel { position: sticky; top: 16px; }
+}
+h1, h2 { font-family: var(--display); font-weight: 700; letter-spacing: 0.01em; text-wrap: balance; margin: 0; line-height: 1.05; }
+h1 { font-size: clamp(44px, 8vw, 76px); text-transform: uppercase; }
+h2 { font-size: 28px; text-transform: uppercase; }
+p { margin: 0; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 18px; max-width: 60ch; color: var(--fg); }
+.tall { color: var(--tall); }
+.short { color: var(--short); }
+
+header { display: grid; gap: 14px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--muted); }
+.facts b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.method { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; }
+.method ol { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; max-width: 62ch; }
+.method li::marker { font-family: var(--display); font-weight: 700; color: var(--muted); }
+.stats { display: grid; gap: 6px; margin-top: 12px; font-size: 14px; }
+.stats div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.stats span:last-child { color: var(--muted); text-align: right; }
+
+.eh { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; align-items: start; }
+.eh ol { margin: 12px 0 18px; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; }
+.eh ol li::marker { font-family: var(--display); font-weight: 700; color: var(--muted); }
+h3 { font-family: var(--display); font-weight: 700; font-size: 20px; text-transform: uppercase; letter-spacing: 0.01em; margin: 0; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 28px; align-items: start; }
+@media (max-width: 900px) { .eh, .split { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 20px; margin-bottom: 8px; }
+.chart-head p { color: var(--muted); font-size: 14px; max-width: 56ch; }
+.chart-wrap { position: relative; }
+#chart, #swchart { width: 100%; height: auto; display: block; overflow: visible; }
+#chart text, #swchart text { font-family: var(--body); font-size: 12px; fill: var(--muted); }
+#chart .lbl { fill: var(--fg); font-weight: 600; }
+#chart circle, #swchart circle { cursor: pointer; transition: opacity 0.15s; }
+#chart circle:focus, #swchart circle:focus { outline: none; stroke: var(--fg); stroke-width: 2; }
+.tip { position: absolute; pointer-events: none; background: var(--fg); color: var(--bg); font-size: 13px; line-height: 1.4; padding: 7px 10px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); }
+
+.sortby { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 14px 0 16px; }
+#q { flex: 1 1 220px; min-width: 0; font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 14px; padding: 8px 14px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+#count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.table-wrap { overflow-x: auto; margin: 0 -20px; padding: 0 20px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th { text-align: right; font-weight: 600; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); padding: 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th button { all: unset; cursor: pointer; display: block; padding: 8px 8px; width: 100%; box-sizing: border-box; text-align: inherit; }
+th button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+th[aria-sort="descending"] button::after { content: " ↓"; }
+th[aria-sort="ascending"] button::after { content: " ↑"; }
+th.l, td.l { text-align: left; }
+td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+td.player { min-width: 170px; }
+td.player b { font-weight: 600; }
+td.player small { color: var(--muted); margin-left: 6px; font-size: 12px; }
+td.rank { color: var(--muted); }
+td small.played { display: block; color: var(--muted); font-size: 11px; }
+td.eff { font-weight: 600; }
+td.na { color: var(--muted); }
+tbody tr:hover td { background: var(--grid); }
+.diff { display: grid; grid-template-columns: 46px 120px; align-items: center; gap: 8px; justify-content: end; }
+.diff b { font-weight: 600; }
+.bar { position: relative; height: 10px; }
+.bar::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
+.bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+.group-start td { border-left: 0; }
+th.sep, td.sep { border-left: 1px solid var(--line); }
+
+footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; max-width: 80ch; }
+
+.sub { color: var(--muted); max-width: 72ch; margin-top: 8px; }
+.sub b { color: var(--fg); font-weight: 600; }
+.lu-controls { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: end; margin: 18px 0 16px; }
+.field { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.field label { font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; font-size: 12px; }
+#team, #sort { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); min-width: 0; max-width: 100%; }
+.slider { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+#w { width: 180px; max-width: 50vw; accent-color: var(--tall); }
+#wout, #swout { font-variant-numeric: tabular-nums; color: var(--fg); min-width: 11ch; }
+.lineups { display: grid; gap: 10px; }
+.lu { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 10px; }
+.lu.dream { border-color: var(--tall); background: var(--tall-soft); margin-bottom: 12px; }
+.lu-head { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lu-head strong { font-family: var(--display); font-size: 22px; color: var(--fg); text-transform: uppercase; letter-spacing: 0.02em; margin-right: 4px; }
+.lu-head b { color: var(--fg); font-weight: 600; }
+.five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pl { background: var(--bg); border-radius: 6px; padding: 8px 10px; display: grid; gap: 2px; min-width: 0; align-content: start; }
+.lu.dream .pl { background: var(--surface); }
+.pl .n { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; line-height: 1.3; }
+.pl .m { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+.tag { font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--muted); }
+.none { font-size: 13px; color: var(--muted); }
+.legend { font-size: 12px; color: var(--muted); }
+@media (max-width: 760px) { .five { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+@media (max-width: 760px) {
+  .method { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  body { padding-block: 24px 48px; }
+  .panel { padding: 16px; }
+  .table-wrap { margin: 0 -16px; padding: 0 16px; }
+  #chart text, #swchart text { font-size: 22px; }  /* the charts shrink to about half size on phones, so their text starts bigger */
+}
+@media (prefers-reduced-motion: reduce) { #chart circle { transition: none; } }
+</style>
+
+<main>
+  <header>
+    <p class="eyebrow">Original NBA metrics &middot; built from real 2026-27 data &middot; through __THRU__</p>
+    <h1>Switch Score</h1>
+    <p class="lede">Can a player cover three positions, on both ends, without becoming a liability? Wings are checked one spot up and one down. Point guards and centers have only one neighbor, so they have to reach two spots away. Switch Score rates every player from 0 to 100 using who they guarded, how those matchups went, and what their offensive skills look like next to those spots.</p>
+    <div class="facts" id="facts"></div>
+  </header>
+
+  <section class="method" aria-labelledby="how">
+    <div>
+      <h2 id="how">How it works</h2>
+      <ol>
+        <li>Every player gets a spot from 1 to 5 (PG, SG, SF, PF, C) based on where he actually plays: halfway between his listed position and the positions of the players he guards, leaning toward who he guards when it is close. His stats are left out here so they only count once, in the offense end, and a center who passes like a forward gets credit for it instead of being moved to forward. When it differs from the listed position, the table shows it underneath. Switch checks three spots: a small forward at SG, SF and PF, a point guard at PG, SG and SF, and a center at SF, PF and C. A center who can guard wings passes; one who can't is marked down.</li>
+        <li><b>Defense end.</b> From NBA.com game-by-game matchup data (players with 150+ minutes and 200+ matchup possessions), compare the points a defender allowed at each of those spots with what the same scorers usually get against everyone. That gives points saved per 100 matchup possessions.</li>
+        <li>Each spot starts at a below-average baseline (25th percentile of the league) worth <span id="swk"></span> possessions, and his own results take over as he guards it more. So a forward who has never guarded a center gets a below-average mark there, not a pass. The defense end is his <b>weakest spot</b>.</li>
+        <li><b>Offense end.</b> The Versatility idea, applied to his three spots. The smallest one takes guard skills (assists, threes taken, and 3P%, with low-volume shooters starting below average). The biggest one takes big skills (offensive rebounds, rim attempts, rim finishing). Each is compared with a typical player at that spot, and the offense end is the <b>weaker side</b>.</li>
+        <li>Score each end against players who face the same three spots: point guards with shooting guards, small forwards on their own, power forwards with centers. Average the two ends and rank 0 to 100. That is the <b>Switch Score</b>, so a strong end can make up for a weaker one.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>What it rewards</h2>
+      <div class="stats">
+        <div><span>Covers all three spots on both ends</span><span>high</span></div>
+        <div><span>Skills for all three spots, but gets scored on at one</span><span>middle</span></div>
+        <div><span>Holds up guarding all three spots, one-spot skill set</span><span>middle</span></div>
+        <div><span>Stuck at his own spot on both ends</span><span>low</span></div>
+      </div>
+      <p class="sub" id="stab"></p>
+    </div>
+  </section>
+
+  <section class="panel split" aria-labelledby="sw-title">
+    <div class="chart-head">
+      <h2 id="sw-title">Offense end vs. defense end</h2>
+      <p>Each dot is a player, compared with others who face the same three spots. Further right means he has more of the skills those spots need; higher means he holds up better guarding them. The best switch players sit <span class="tall">top right</span>. Hover or tap a dot for details.</p>
+    </div>
+    <div class="chart-wrap">
+      <svg id="swchart" viewBox="0 0 680 440" role="img" aria-label="Scatter plot of each player's offense end against his defense end"></svg>
+      <div class="tip" id="swtip" hidden></div>
+    </div>
+  </section>
+
+  <section class="panel eh" aria-labelledby="eh-title">
+    <div>
+      <h2 id="eh-title">Effective Height</h2>
+      <p class="sub">The size side of the page. How tall each player plays, compared to their <b>length</b>: listed height plus half of any extra wingspan. A player who rebounds, blocks and finishes like someone four inches taller gets <span class="tall">+4</span>. A 7-footer who plays like a wing gets a minus.</p>
+      <ol>
+        <li>Collect six "tall" stats for every player with 150+ minutes this season.</li>
+        <li>Turn each stat into a score showing how far above or below the league average the player is, then average the six scores into one <b>Tall Score</b>.</li>
+        <li>Work out each player's <b>Length</b>: listed height plus half of how much longer (or shorter) their wingspan is than a typical NBA player's. In this season's data, each extra inch of wingspan is worth about half an inch of height in the tall stats.</li>
+        <li>Fit a straight line of Tall Score against Length. Longer players score higher.</li>
+        <li>Find the height on that line that matches the player's Tall Score. Subtract their Length to get the raw difference.</li>
+        <li>Pull small samples toward zero: a player keeps minutes &divide; (minutes + 250) of the raw difference, so 250 minutes keeps half and 750 keeps three quarters. Length plus that is their <b>Effective Height</b>.</li>
+      </ol>
+      <h3>The six stats</h3>
+      <div class="stats">
+        <div><span>Blocks</span><span>per 100 possessions</span></div>
+        <div><span>Offensive rebounds</span><span>per 100 possessions</span></div>
+        <div><span>Defensive rebounds</span><span>per 100 possessions</span></div>
+        <div><span>Rim attempts</span><span>per 100 possessions</span></div>
+        <div><span>Rim FG%</span><span>low volume counts against you</span></div>
+        <div><span>Rim defense</span><span>opponent rim FG% vs. expected, low volume counts against you</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="chart-head">
+        <h3 id="chart-title">Length vs. effective height</h3>
+        <p>Dots above the diagonal play <span class="tall">taller</span> than their length, dots below play <span class="short">shorter</span>.</p>
+      </div>
+      <div class="chart-wrap">
+        <svg id="chart" viewBox="0 0 680 440" role="img" aria-label="Scatter plot of length against effective height for every player"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="board-title">
+    <h2 id="board-title">Leaderboard</h2>
+    <div class="controls">
+      <input id="q" type="search" placeholder="Search a player or team" aria-label="Search a player or team" autocomplete="off">
+      <div class="seg" role="group" aria-label="Position">
+        <button type="button" data-pos="all" aria-pressed="true">All</button>
+        <button type="button" data-pos="G" aria-pressed="false">Guards</button>
+        <button type="button" data-pos="F" aria-pressed="false">Forwards</button>
+        <button type="button" data-pos="C" aria-pressed="false">Centers</button>
+      </div>
+      <label class="sortby">Sort by <select id="sort">
+        <option value="switch">Switch</option>
+        <option value="sw_zo">Switch offense end</option>
+        <option value="sw_zd">Switch defense end</option>
+        <option value="diff">Difference (plays taller)</option>
+        <option value="eff">Plays like (tallest)</option>
+        <option value="psize">Positional size</option>
+        <option value="vers">Versatility</option>
+        <option value="stop">Stopper</option>
+        <option value="dpm">DPM</option>
+        <option value="height">Listed height</option>
+      </select></label>
+      <span id="count"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr id="head"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="ps-title">
+    <h2 id="ps-title">Positional size lineups</h2>
+    <p class="sub"><b>Positional Size</b> flips the question: is a player bigger than the job they do? <b>Size</b> is Length adjusted for build: it adds half an inch for every BMI point above the league median (24.6) and takes off half an inch for every point below. In the matchup data, heavier players guard taller opponents than lighter players of the same height, by about that much. <b>Role Height</b> is the size a player's stat line usually comes with (assists, threes, steals, blocks, rebounds, rim attempts). Size minus Role Height, pulled toward zero for small samples the same way as Effective Height, is their Positional Size. A 6'9" player with a typical 6'4" skill set and plenty of minutes is about +4.</p>
+    <p class="sub">The lineup finder tries every five-man group from a team's 10 most-used players. It keeps lineups that have a ball-handler, three shooters and a big man who protects the rim, gives a bonus for a second shot blocker, then ranks them by Switch Score, positional size and quality (DPM, databallr's impact rating). The Switch slider sets how much of each player's value comes from Switch Score (30% by default), and the size vs. quality slider splits the rest.</p>
+    <div class="lu-controls">
+      <div class="field">
+        <label for="team">Team</label>
+        <select id="team"></select>
+      </div>
+      <div class="field">
+        <label for="w">Size vs. quality</label>
+        <div class="slider"><span>Quality</span><input id="w" type="range" min="0" max="100" step="10" value="50"><span>Size</span><output id="wout" for="w"></output></div>
+      </div>
+      <div class="field">
+        <label for="sw">Switch Score weight</label>
+        <div class="slider"><span>0%</span><input id="sw" type="range" min="0" max="60" step="10" value="30"><span>60%</span><output id="swout" for="sw"></output></div>
+      </div>
+    </div>
+    <p class="legend">Tags: <b>Handler</b> 7+ assists per 100 &middot; <b>Shooter</b> 5.5+ threes per 100 at 33% or better &middot; <b>Rim</b> 6'9" or taller with 1.3+ blocks per 100 &middot; <b>Rim help</b> 1.6+ blocks per 100 but shorter than 6'9". Every lineup needs a Rim player. Each extra rim protector (Rim or Rim help) adds +0.5 to the score. Numbers under each name: listed height, Positional Size, DPM, Switch Score.</p>
+    <div id="dream"></div>
+    <div class="lineups" id="lineups"></div>
+  </section>
+
+  <footer>
+    <p>Sources: databallr for per-100 stats, wingspan, rim defense, DPM and defensive stats. NBA.com for listed heights, weights and matchup data. Rim FG% and rim defense start every player at a below-average baseline (25th percentile of the league), worth 25 rim attempts or 30 shots defended. The more shots a player has, the more their own number takes over, so a player who rarely finishes at or defends the rim gets a below-average score instead of a free pass. The table shows n/a for players under those shot counts. This early in the season, every number here moves a lot from week to week.</p>
+    <p>Effective heights taller than the longest player in the league (__CAPFT__) are shown as __CAPFT__+, since the straight-line fit can't say how much taller than anyone a player really plays. The Difference column still shows the full amount.</p>
+    <p>Role Height comes from a regression of size on seven per-100 stats, which explains about 70% of the size differences between players. Versatility is a 0-100 rank of the weaker of two scores: guard skills (assists, threes, steals) and big skills (blocks, rebounds, rim attempts), so only players who do both rank high. Switch is a 0-100 rank of covering three positions on both ends without becoming a liability. See How it works at the top for how it is built and how stable it has been. Click any column header to sort by it. Stopper Score is a 0-100 rank from steals, deflections, stops, defensive DPM, FG% allowed, and how much the players they guard usually handle the offense. Quality is databallr's DPM, an estimate of points added per 100 possessions. Lineups are ones the finder thinks would work, not ones teams actually played. Teams with no lineup that covers every role are listed without one.</p>
+  </footer>
+</main>
+
+<script>
+const DATA = __DATA__;
+const META = __META__;
+const CAP = META.max_len;
+// "+" only when a player clearly rounds past the longest player in the league; anything closer shows its rounded height
+const effTxt = (d) => (d.eff >= Math.round(CAP) + 0.5 ? `${ft(CAP)}+` : ft(d.eff));
+
+const ft = (inches) => { const i = Math.round(inches); return `${Math.floor(i / 12)}'${i % 12}"`; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const posGroup = (p) => (p.includes("C") ? "C" : p.includes("F") ? "F" : "G");
+const sgn = (v, n = 1) => `${v >= 0 ? "+" : ""}${v.toFixed(n)}`;
+
+DATA.forEach((d, i) => {
+  d.rank = i + 1;
+  d.teamShow = d.team;
+  d.group = posGroup(d.played || d.pos || "");
+});
+
+const GN = { G: "guards", F: "forwards", C: "centers" };
+const SWM = META.switch;
+document.getElementById("swk").textContent = SWM.k;
+const steady = SWM.r_split >= 0.5 ? "fairly steady" : SWM.r_split >= 0.3 ? "partly steady" : "mostly noise so far";
+const fmtD = (s) => new Date(s + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+document.getElementById("stab").innerHTML = `<b>Does it hold up?</b> The defense end is the noisy part, so it gets tested. Scoring games before ${fmtD(SWM.split_date)} and games after it separately, `
+  + `the ${SWM.n_split} players with enough possessions in both halves keep their defense end with a correlation of <b>${SWM.r_split.toFixed(2)}</b> `
+  + `(1 = same order both times, 0 = no relation), so it is ${steady}. For comparison, plain matchup FG% allowed comes in at ${SWM.r_fg.toFixed(2)}. `
+  + `The offense end uses season per-100 stats. `
+  + `This check reruns every time the data updates.`;
+const swRanked = DATA.filter((d) => d.switch != null).sort((a, b) => b.switch - a.switch);
+const bestBy = (k) => swRanked.slice().sort((a, b) => b[k] - a[k])[0];
+const bestO = bestBy("sw_zo"), bestD = bestBy("sw_zd");
+document.getElementById("facts").innerHTML = [
+  `<span><b>${swRanked.length}</b> players</span>`,
+  `<span>Top 3: <b class="tall">${swRanked.slice(0, 3).map((d) => esc(d.name)).join(", ")}</b></span>`,
+  `<span>Best offense end: <b>${esc(bestO.name)}</b> (${esc(bestO.played || bestO.pos)})</span>`,
+  `<span>Best defense end: <b>${esc(bestD.name)}</b> (${esc(bestD.played || bestD.pos)})</span>`,
+].join("");
+
+/* ---------- Switch scatter: offense end (x) vs defense end (y), both scored within position ---------- */
+const swSvg = document.getElementById("swchart"), swTip = document.getElementById("swtip");
+const SPOTS = ["PG", "SG", "SF", "PF", "C"];
+const swDots = (() => {
+  const W = 680, H = 440, M = { l: 56, r: 18, t: 14, b: 48 };
+  const pts = DATA.filter((d) => d.switch != null);
+  const ext = Math.ceil(Math.max(...pts.flatMap((d) => [Math.abs(d.sw_zo), Math.abs(d.sw_zd)])) * 2) / 2;
+  const X = (v) => M.l + ((v + ext) / (2 * ext)) * (W - M.l - M.r);
+  const Y = (v) => H - M.b - ((v + ext) / (2 * ext)) * (H - M.t - M.b);
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); swSvg.appendChild(n); return n; };
+  for (let v = -Math.floor(ext); v <= ext; v += 1) {
+    const zero = v === 0, line = { stroke: zero ? "var(--muted)" : "var(--grid)", "stroke-width": 1, ...(zero ? { "stroke-dasharray": "5 4" } : {}) };
+    el("line", { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), ...line });
+    el("line", { x1: X(v), x2: X(v), y1: M.t, y2: H - M.b, ...line });
+    el("text", { x: M.l - 8, y: Y(v) + 4, "text-anchor": "end" }).textContent = v > 0 ? `+${v}` : `${v}`;
+    el("text", { x: X(v), y: H - M.b + 18, "text-anchor": "middle" }).textContent = v > 0 ? `+${v}` : `${v}`;
+  }
+  el("text", { x: (M.l + W - M.r) / 2, y: H - 8, "text-anchor": "middle" }).textContent = "Offense end (vs. same spots, 0 = average)";
+  el("text", { x: 14, y: (M.t + H - M.b) / 2, "text-anchor": "middle", transform: `rotate(-90 14 ${(M.t + H - M.b) / 2})` }).textContent = "Defense end (vs. same spots)";
+  const hiTxt = el("text", { x: W - M.r - 6, y: M.t + 14, "text-anchor": "end" }); hiTxt.textContent = "covers three spots, both ends";
+  hiTxt.setAttribute("style", "fill: var(--tall); font-weight: 600");
+  const loTxt = el("text", { x: M.l + 6, y: H - M.b - 8 }); loTxt.textContent = "stuck at one spot";
+  loTxt.setAttribute("style", "fill: var(--short); font-weight: 600");
+  const col = (d) => (d.switch >= 75 ? "var(--tall)" : d.switch <= 25 ? "var(--short)" : "var(--muted)");
+  const map = new Map();
+  pts.forEach((d) => {
+    const c = el("circle", { cx: X(d.sw_zo), cy: Y(d.sw_zd), r: 4.2, fill: col(d), "fill-opacity": 0.62, tabindex: 0,
+      "aria-label": `${d.name}, ${d.pos}, Switch ${d.switch}, weakest defensive spot ${d.sw_wt} ${sgn(d.sw_def)}, weaker offensive spot ${d.sw_oside}` });
+    const show = () => {
+      const box = swSvg.getBoundingClientRect(), s = box.width / W;
+      const saved = Object.entries(d.sw_saved).map(([k, v]) => `${k} ${sgn(v)}`).join(", ");
+      const guarded = SPOTS.filter((k) => d.sw_share[k] >= 1).map((k) => `${k} ${d.sw_share[k]}%`).join(", ");
+      swTip.innerHTML = `<b>${esc(d.name)}</b> &middot; ${esc(d.team)} &middot; plays ${esc(d.played || d.pos)}${d.played && d.played !== d.pos ? ` (listed ${esc(d.pos)})` : ""} &middot; Switch ${d.switch}`
+        + `<br>Defense, pts saved per 100: ${saved}<br>Guarded: ${guarded}<br>Offense: weaker at ${d.sw_oside}`;
+      swTip.style.left = `${Math.min(Math.max(+c.getAttribute("cx") * s, 150), box.width - 150)}px`;
+      swTip.style.top = `${+c.getAttribute("cy") * s}px`;
+      swTip.hidden = false;
+    };
+    c.addEventListener("pointerenter", show); c.addEventListener("focus", show); c.addEventListener("click", show);
+    c.addEventListener("pointerleave", () => (swTip.hidden = true)); c.addEventListener("blur", () => (swTip.hidden = true));
+    map.set(d, c);
+  });
+  const placed = [];  // label y positions already used, so close names don't print on top of each other
+  swRanked.slice(0, 3).sort((a, b) => b.sw_zd - a.sw_zd).forEach((d) => {
+    const x = X(d.sw_zo), right = x < W * 0.7;
+    let y = Y(d.sw_zd) + 4;
+    const gap = 1.15 * parseFloat(getComputedStyle(swSvg.querySelector("text")).fontSize);
+    while (placed.some((p) => Math.abs(p - y) < gap)) y += gap;
+    placed.push(y);
+    const t = el("text", { x: x + (right ? 8 : -8), y, "text-anchor": right ? "start" : "end" });
+    t.textContent = d.name; t.setAttribute("style", "fill: var(--fg); font-weight: 600");
+  });
+  return map;
+})();
+
+/* ---------- scatter ---------- */
+const svg = document.getElementById("chart");
+const tip = document.getElementById("tip");
+const W = 680, H = 440, M = { l: matchMedia("(max-width: 760px)").matches ? 84 : 56, r: 18, t: 14, b: 48 };
+const hs = DATA.map((d) => d.length), es = DATA.map((d) => d.eff);
+const lo = Math.floor(Math.min(...hs, ...es)) - 1, hi = Math.ceil(Math.max(...hs, ...es)) + 1;
+const xMin = Math.min(...hs) - 1, xMax = Math.max(...hs) + 1;
+const X = (v) => M.l + ((v - xMin) / (xMax - xMin)) * (W - M.l - M.r);
+const Y = (v) => H - M.b - ((v - lo) / (hi - lo)) * (H - M.t - M.b);
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent = svg) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.appendChild(n); return n; };
+
+const STEP = matchMedia("(max-width: 760px)").matches ? 4 : 2;  // fewer tick labels on phones, where the chart shrinks
+for (let v = Math.ceil(lo / 2) * 2; v <= hi; v += 2) {
+  el("line", { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), stroke: "var(--grid)", "stroke-width": 1 });
+  if (v <= CAP && (v - Math.ceil(lo / 2) * 2) % STEP === 0) el("text", { x: M.l - 8, y: Y(v) + 4, "text-anchor": "end" }).textContent = ft(v);
+}
+for (let v = Math.ceil(xMin / 2) * 2; v <= xMax; v += 2) {
+  el("line", { x1: X(v), x2: X(v), y1: M.t, y2: H - M.b, stroke: "var(--grid)", "stroke-width": 1 });
+  if ((v - Math.ceil(xMin / 2) * 2) % STEP === 0) el("text", { x: X(v), y: H - M.b + 18, "text-anchor": "middle" }).textContent = ft(v);
+}
+el("text", { x: (M.l + W - M.r) / 2, y: H - 8, "text-anchor": "middle" }).textContent = "Length (height + half of extra wingspan)";
+el("text", { x: 14, y: (M.t + H - M.b) / 2, "text-anchor": "middle", transform: `rotate(-90 14 ${(M.t + H - M.b) / 2})` }).textContent = "Effective height";
+el("line", { x1: X(xMin), y1: Y(xMin), x2: X(xMax), y2: Y(xMax), stroke: "var(--muted)", "stroke-width": 1.2, "stroke-dasharray": "5 4" });
+el("text", { x: X(xMin + 0.6), y: Y(xMin + 0.6) - 30, class: "tall" }).textContent = "plays taller";
+if (hi > CAP) {
+  el("line", { x1: M.l, x2: W - M.r, y1: Y(CAP), y2: Y(CAP), stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "2 4" });
+  el("text", { x: M.l + 6, y: Y(CAP) - 6 }).textContent = `Above ${ft(CAP)}: taller than anyone in the NBA`;
+}
+el("text", { x: X(xMax - 0.6), y: Y(xMax - 0.6) + 34, "text-anchor": "end", class: "short" }).textContent = "plays shorter";
+svg.querySelectorAll("text.tall").forEach((t) => t.setAttribute("style", "fill: var(--tall); font-weight: 600"));
+svg.querySelectorAll("text.short").forEach((t) => t.setAttribute("style", "fill: var(--short); font-weight: 600"));
+
+const jitter = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return ((Math.abs(h) % 1000) / 1000 - 0.5) * 0.55; };
+const dots = DATA.map((d) => {
+  const c = el("circle", {
+    cx: X(d.length + jitter(d.name)), cy: Y(d.eff), r: 4.2,
+    fill: d.diff >= 0 ? "var(--tall)" : "var(--short)", "fill-opacity": 0.62, tabindex: 0,
+    "aria-label": `${d.name}, listed ${ft(d.height)}, length ${ft(d.length)}, plays like ${effTxt(d)}`,
+  });
+  const show = () => {
+    const box = svg.getBoundingClientRect(), s = box.width / W;
+    tip.innerHTML = `<b>${esc(d.name)}</b> &middot; ${esc(d.teamShow)}<br>Listed ${ft(d.height)}, length ${ft(d.length)}, plays like ${effTxt(d)} (${d.diff >= 0 ? "+" : ""}${d.diff.toFixed(1)}")`;
+    tip.style.left = `${Math.min(Math.max(+c.getAttribute("cx") * s, 110), box.width - 110)}px`;
+    tip.style.top = `${+c.getAttribute("cy") * s}px`;
+    tip.hidden = false;
+  };
+  c.addEventListener("pointerenter", show);
+  c.addEventListener("focus", show);
+  c.addEventListener("click", show);
+  c.addEventListener("pointerleave", () => (tip.hidden = true));
+  c.addEventListener("blur", () => (tip.hidden = true));
+  return c;
+});
+
+// Name the three who play tallest and the two who play shortest.
+const ehPlaced = [], ehGap = 1.15 * parseFloat(getComputedStyle(svg.querySelector("text")).fontSize);
+[...DATA.slice(0, 3), ...DATA.slice(-2)].forEach((d) => {
+  const x = X(d.length + jitter(d.name)), right = x < W * 0.6;
+  let y = Y(d.eff) + 4;
+  while (ehPlaced.some((p) => Math.abs(p - y) < ehGap)) y += ehGap;
+  ehPlaced.push(y);
+  el("text", { x: x + (right ? 8 : -8), y, "text-anchor": right ? "start" : "end", class: "lbl" }).textContent = d.name;
+});
+
+/* ---------- lineup finder ---------- */
+const stats = (k) => { const v = DATA.map((d) => d[k]); const m = v.reduce((a, b) => a + b, 0) / v.length; return [m, Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length)]; };
+const [mS, sS] = stats("psize"), [mB, sB] = stats("dpm");
+const [mW, sW] = stats("switch");
+DATA.forEach((d) => { d.zs = (d.psize - mS) / sS; d.zb = (d.dpm - mB) / sB; d.zw = d.switch == null ? 0 : (d.switch - mW) / sW; });
+let SW = 0.3; // share of each player's value that comes from Switch Score; the rest is split by the size vs. quality slider
+const pval = (d, w) => (1 - SW) * (w * d.zs + (1 - w) * d.zb) + SW * d.zw;
+const isH = (d) => d.ast >= 7;
+const isS = (d) => d.fg3a >= 5.5 && (d.fg3p || 0) >= 0.33;
+const isR = (d) => d.height >= 81 && d.blk >= 1.3; // primary rim protector: a 6'9"+ big who blocks shots
+const isRH = (d) => isR(d) || d.blk >= 1.6;        // any rim protector, including shorter shot blockers ("Rim help")
+const RIM_BONUS = 0.5;                             // added for each rim protector beyond the first
+DATA.forEach((d) => { d.tags = [isH(d) && "Handler", isS(d) && "Shooter", isR(d) ? "Rim" : isRH(d) && "Rim help"].filter(Boolean); });
+const rimBonus = (five) => RIM_BONUS * Math.max(0, five.filter(isRH).length - 1);
+
+function bestLineups(pool, w, n) {
+  const val = pool.map((d) => 2 * pval(d, w));
+  const top = [];
+  const idx = [0, 0, 0, 0, 0];
+  const L = pool.length;
+  for (idx[0] = 0; idx[0] < L; idx[0]++)
+    for (idx[1] = idx[0] + 1; idx[1] < L; idx[1]++)
+      for (idx[2] = idx[1] + 1; idx[2] < L; idx[2]++)
+        for (idx[3] = idx[2] + 1; idx[3] < L; idx[3]++)
+          for (idx[4] = idx[3] + 1; idx[4] < L; idx[4]++) {
+            let h = false, r = false, s = 0, rh = 0, score = 0;
+            for (const i of idx) { const d = pool[i]; if (isH(d)) h = true; if (isR(d)) r = true; if (isRH(d)) rh++; if (isS(d)) s++; score += val[i]; }
+            if (!h || !r || s < 3) continue;
+            score += RIM_BONUS * Math.max(0, rh - 1);
+            if (top.length < n || score > top[top.length - 1].score) {
+              top.push({ score, five: idx.map((i) => pool[i]) });
+              top.sort((a, b) => b.score - a.score);
+              if (top.length > n) top.pop();
+            }
+          }
+  return top;
+}
+
+const TEAMS = [...new Set(DATA.map((d) => d.team))].sort();
+const teamPool = {};
+TEAMS.forEach((t) => { teamPool[t] = DATA.filter((d) => d.team === t).sort((a, b) => b.min - a.min).slice(0, 10); });
+const teamSel = document.getElementById("team");
+// The team menu is ordered by each team's best lineup score at the current slider setting; the top team shows first.
+function fillTeams(w, keep) {
+  const rows = TEAMS.map((tm) => ({ tm, lu: bestLineups(teamPool[tm], w, 1)[0] }));
+  const ok = rows.filter((r) => r.lu).sort((a, b) => b.lu.score - a.lu.score);
+  const miss = rows.filter((r) => !r.lu);
+  teamSel.innerHTML = ok.map((r, i) => `<option value="${r.tm}">${i + 1}. ${r.tm} (score ${sgn(r.lu.score)})</option>`).join("") +
+    miss.map((r) => `<option value="${r.tm}">${r.tm} (no lineup)</option>`).join("");
+  teamSel.value = keep || ok[0].tm;
+}
+const wIn = document.getElementById("w"), wOut = document.getElementById("wout");
+const swIn = document.getElementById("sw"), swOut = document.getElementById("swout");
+
+function card(title, lu, cls = "") {
+  const f = lu.five.slice().sort((a, b) => a.height - b.height);
+  const size = f.reduce((a, d) => a + d.psize, 0);
+  const dpm = f.reduce((a, d) => a + d.dpm, 0) / 5;
+  const avgH = f.reduce((a, d) => a + d.height, 0) / 5;
+  const avgSw = Math.round(f.reduce((a, d) => a + (d.switch ?? 0), 0) / 5);
+  return `<article class="lu ${cls}">
+    <div class="lu-head"><strong>${esc(title)}</strong><span>Score <b>${sgn(lu.score)}</b></span>${rimBonus(f) > 0 ? `<span>Second rim protector <b>${sgn(rimBonus(f))}</b></span>` : ""}<span>Size <b>${sgn(size)}"</b></span><span>Avg Switch <b>${avgSw}</b></span><span>Avg DPM <b>${sgn(dpm)}</b></span><span>Avg height <b>${ft(avgH)}</b></span></div>
+    <div class="five">${f.map((d) => `<div class="pl"><span class="n">${esc(d.name)}</span><span class="m">${ft(d.height)} &middot; ${sgn(d.psize)}" &middot; DPM ${sgn(d.dpm)} &middot; Switch ${d.switch ?? "n/a"}</span><span class="tags">${d.tags.map((t) => `<span class="tag">${t}</span>`).join("")}</span></div>`).join("")}</div>
+  </article>`;
+}
+
+function renderLineups() {
+  const w = +wIn.value / 100;
+  SW = +swIn.value / 100;
+  wOut.textContent = `${100 - +wIn.value}% / ${wIn.value}%`;
+  swOut.textContent = `${swIn.value}%`;
+  const starPool = DATA.filter((d) => d.min >= 300).sort((a, b) => pval(b, w) - pval(a, w)).slice(0, 30);
+  const dream = bestLineups(starPool, w, 1)[0];
+  document.getElementById("dream").innerHTML = dream ? card("Dream lineup (any team, 300+ min)", dream, "dream") : "";
+  const out = document.getElementById("lineups");
+  const t = teamSel.value;
+  const list = bestLineups(teamPool[t], w, 1);
+  out.innerHTML = list.length ? card(`${t} best lineup`, list[0])
+    : `<p class="none">No lineup from ${t}'s 10 most-used players has a ball-handler, three shooters and a rim protector.</p>`;
+}
+teamSel.addEventListener("change", renderLineups);
+const onWeights = () => { SW = +swIn.value / 100; fillTeams(+wIn.value / 100, teamSel.value); renderLineups(); };
+wIn.addEventListener("input", onWeights);
+swIn.addEventListener("input", onWeights);
+SW = +swIn.value / 100;
+fillTeams(+wIn.value / 100);
+renderLineups();
+
+/* ---------- table ---------- */
+const COLS = [
+  { key: "rank", label: "#", cls: "rank", fmt: (d) => d.pos_i },
+  { key: "name", label: "Player", cls: "l player", fmt: (d) => `<b>${esc(d.name)}</b><small>${esc(d.teamShow)}</small>` },
+  { key: "pos", label: "Pos", cls: "l", fmt: (d) => esc(d.pos) + (d.played && d.played !== d.pos ? `<small class="played">plays ${d.played}</small>` : "") },
+  { key: "switch", label: "Switch", cls: "eff sep", fmt: (d) => d.switch },
+  { key: "sw_zo", label: "Off. end", fmt: (d) => (d.sw_zo == null ? null : sgn(d.sw_zo)) },
+  { key: "sw_zd", label: "Def. end", fmt: (d) => (d.sw_zd == null ? null : sgn(d.sw_zd)) },
+  { key: "height", label: "Listed", fmt: (d) => ft(d.height) },
+  { key: "length", label: "Length", fmt: (d) => ft(d.length) },
+  { key: "eff", label: "Plays like", cls: "eff", fmt: effTxt },
+  { key: "diff", label: "Difference", fmt: diffCell },
+  { key: "psize", label: "Pos. size", cls: "sep", fmt: (d) => `<span class="${d.psize >= 0 ? "tall" : "short"}">${sgn(d.psize)}"</span>` },
+  { key: "wing", label: "Wingspan", fmt: (d) => (d.wing == null ? null : ft(d.wing)) },
+  { key: "bmi", label: "BMI", fmt: (d) => (d.bmi == null ? null : d.bmi.toFixed(1)) },
+  { key: "stop", label: "Stopper", fmt: (d) => d.stop },
+  { key: "vers", label: "Versatility", fmt: (d) => d.vers },
+  { key: "dpm", label: "DPM", fmt: (d) => sgn(d.dpm) },
+  { key: "blk", label: "Blk", cls: "sep", fmt: (d) => d.blk.toFixed(1) },
+  { key: "orb", label: "OReb", fmt: (d) => d.orb.toFixed(1) },
+  { key: "drb", label: "DReb", fmt: (d) => d.drb.toFixed(1) },
+  { key: "rimfga", label: "Rim FGA", fmt: (d) => d.rimfga.toFixed(1) },
+  { key: "rimfg", label: "Rim FG%", fmt: (d) => pct(d.rimfg) },
+  { key: "rimd", label: "Rim D", fmt: (d) => (d.rimd == null ? null : sgn(d.rimd)) },
+];
+const maxAbs = Math.max(...DATA.map((d) => Math.abs(d.diff)));
+function pct(v) { return v == null ? null : (v * 100).toFixed(0) + "%"; }
+function diffCell(d) {
+  const w = (Math.abs(d.diff) / maxAbs) * 50;
+  const pos = d.diff >= 0;
+  const bar = `<i style="background:var(${pos ? "--tall" : "--short"});${pos ? "left:50%" : "right:50%"};width:${w}%"></i>`;
+  return `<span class="diff"><b class="${pos ? "tall" : "short"}">${pos ? "+" : ""}${d.diff.toFixed(1)}"</b><span class="bar">${bar}</span></span>`;
+}
+
+const head = document.getElementById("head");
+const rowsEl = document.getElementById("rows");
+const state = { key: "switch", dir: -1, q: "", pos: "all" };
+
+head.innerHTML = COLS.map((c) => `<th class="${c.cls && c.cls.includes("l") ? "l" : ""} ${c.cls && c.cls.includes("sep") ? "sep" : ""}" data-key="${c.key}" scope="col"><button type="button">${c.label}</button></th>`).join("");
+head.addEventListener("click", (e) => {
+  const th = e.target.closest("th"); if (!th) return;
+  const key = th.dataset.key;
+  if (key === "rank") return;
+  if (state.key === key) state.dir *= -1;
+  else { state.key = key; state.dir = key === "name" || key === "pos" || key === "rank" ? 1 : -1; }
+  render();
+});
+const sortSel = document.getElementById("sort");
+sortSel.addEventListener("change", () => { state.key = sortSel.value; state.dir = -1; render(); });
+
+document.getElementById("q").addEventListener("input", (e) => { state.q = e.target.value.trim().toLowerCase(); render(); });
+document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+  state.pos = b.dataset.pos;
+  document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  render();
+}));
+
+const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+DATA.forEach((d) => (d.search = fold(`${d.name} ${d.teamShow} ${d.team}`)));
+
+function render() {
+  const q = fold(state.q);
+  const shown = DATA.filter((d) => (state.pos === "all" || d.group === state.pos) && (!q || d.search.includes(q)));
+  const k = state.key;
+  shown.sort((a, b) => {
+    const va = a[k], vb = b[k];
+    if (va == null && vb == null) return 0;
+    if (va == null) return 1;
+    if (vb == null) return -1;
+    return (typeof va === "string" ? va.localeCompare(vb) : va - vb) * state.dir;
+  });
+  shown.forEach((d, i) => (d.pos_i = i + 1));
+  if ([...sortSel.options].some((o) => o.value === k)) sortSel.value = k;
+  rowsEl.innerHTML = shown.map((d) => `<tr>${COLS.map((c) => {
+    const v = c.fmt(d);
+    return `<td class="${c.cls || ""}${v == null ? " na" : ""}">${v == null ? "n/a" : v}</td>`;
+  }).join("")}</tr>`).join("");
+  head.querySelectorAll("th").forEach((th) => {
+    if (th.dataset.key === k) th.setAttribute("aria-sort", state.dir < 0 ? "descending" : "ascending");
+    else th.removeAttribute("aria-sort");
+  });
+  document.getElementById("count").textContent = `${shown.length} of ${DATA.length} players`;
+  const keep = new Set(shown);
+  DATA.forEach((d, i) => dots[i].setAttribute("opacity", keep.has(d) ? 1 : 0.08));
+  swDots.forEach((c, d) => c.setAttribute("opacity", keep.has(d) ? 1 : 0.08));
+}
+render();
+</script>
