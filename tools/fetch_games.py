@@ -22,9 +22,24 @@ def get(ep, **params):
 
 gl = get("leaguegamelog", LeagueID="00", Season=season, SeasonType="Regular Season", PlayerOrTeam="T", Direction="ASC", Sorter="DATE")
 rs = gl["resultSets"][0]
-games = sorted({(r[rs["headers"].index("GAME_DATE")], r[rs["headers"].index("GAME_ID")]) for r in rs["rowSet"]})
-json.dump([{"date": d, "id": g} for d, g in games], open(f"{R}/games.json", "w"))
-todo = [g for d, g in games if not os.path.exists(f"{R}/games/{g}.json")]
+h = rs["headers"]
+teams = {}
+for r in rs["rowSet"]:
+    teams.setdefault((r[h.index("GAME_DATE")], r[h.index("GAME_ID")]), []).append(r[h.index("TEAM_ABBREVIATION")])
+games = sorted(teams)
+json.dump([{"date": d, "id": g, "teams": sorted(teams[(d, g)])} for d, g in games], open(f"{R}/games.json", "w"))
+
+
+def complete(g):  # NBA.com sometimes serves an empty box score (game still being processed); those get fetched again next run
+    f = f"{R}/games/{g}.json"
+    if not os.path.exists(f):
+        return False
+    b = json.load(open(f)).get("boxScoreMatchups") or {}
+    sides = [b.get(s) or {} for s in ("homeTeam", "awayTeam")]
+    return all(x.get("teamTricode") for x in sides) and sum(len(x.get("players") or []) for x in sides) >= 16
+
+
+todo = [g for d, g in games if not complete(g)]
 print(f"{len(games)} games played, {len(todo)} to fetch", flush=True)
 for i, g in enumerate(todo):
     json.dump(get("boxscorematchupsv3", GameID=g, LeagueID="00"), open(f"{R}/games/{g}.json", "w"))

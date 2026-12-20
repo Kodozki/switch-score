@@ -7,3 +7,4 @@ _rebuild/
 effective-height.html
 __pycache__/
 .DS_Store
+logs/
