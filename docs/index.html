@@ -119,6 +119,10 @@ input, select, button { font-family: var(--mono); }
 .seg button { font-size: 12.5px; padding: 7px 12px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.more { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+.more button { font-size: 12.5px; padding: 7px 14px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+.more button:hover { background: var(--fg); color: var(--bg); }
+.more[hidden], .more button[hidden] { display: none; }
 #count { font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -300,6 +304,10 @@ footer h2 { color: var(--fg); font-size: 14px; margin-bottom: 4px; }
         <thead><tr id="head"></tr></thead>
         <tbody id="rows"></tbody>
       </table>
+    </div>
+    <div class="more" id="more" hidden>
+      <button type="button" id="more50">Show 50 more</button>
+      <button type="button" id="moreall">Show all</button>
     </div>
   </section>
 
@@ -619,7 +627,10 @@ function diffCell(d) {
 
 const head = document.getElementById("head");
 const rowsEl = document.getElementById("rows");
-const state = { key: "switch", dir: -1, q: "", pos: "all" };
+const PAGE = 50;  // rows shown at first; the buttons under the table add more
+const state = { key: "switch", dir: -1, q: "", pos: "all", limit: PAGE };
+document.getElementById("more50").addEventListener("click", () => { state.limit += PAGE; render(); });
+document.getElementById("moreall").addEventListener("click", () => { state.limit = Infinity; render(); });
 
 head.innerHTML = COLS.map((c) => `<th class="${c.cls && c.cls.includes("l") ? "l" : ""} ${c.cls && c.cls.includes("sep") ? "sep" : ""}" data-key="${c.key}" scope="col"><button type="button">${c.label}</button></th>`).join("");
 head.addEventListener("click", (e) => {
@@ -656,7 +667,7 @@ function render() {
   });
   shown.forEach((d, i) => (d.pos_i = i + 1));
   if ([...sortSel.options].some((o) => o.value === k)) sortSel.value = k;
-  rowsEl.innerHTML = shown.map((d) => `<tr>${COLS.map((c) => {
+  rowsEl.innerHTML = shown.slice(0, state.limit).map((d) => `<tr>${COLS.map((c) => {
     const v = c.fmt(d);
     return `<td class="${c.cls || ""}${v == null ? " na" : ""}">${v == null ? "n/a" : v}</td>`;
   }).join("")}</tr>`).join("");
@@ -664,7 +675,10 @@ function render() {
     if (th.dataset.key === k) th.setAttribute("aria-sort", state.dir < 0 ? "descending" : "ascending");
     else th.removeAttribute("aria-sort");
   });
-  document.getElementById("count").textContent = `${shown.length} of ${DATA.length} players`;
+  const vis = Math.min(state.limit, shown.length);
+  document.getElementById("count").textContent = vis < shown.length ? `showing ${vis} of ${shown.length} players` : `${shown.length} of ${DATA.length} players`;
+  document.getElementById("more").hidden = vis >= shown.length;
+  document.getElementById("more50").hidden = shown.length - vis <= PAGE;
   const keep = new Set(shown);
   DATA.forEach((d, i) => dots[i].setAttribute("opacity", keep.has(d) ? 1 : 0.08));
   swDots.forEach((c, d) => c.setAttribute("opacity", keep.has(d) ? 1 : 0.08));
