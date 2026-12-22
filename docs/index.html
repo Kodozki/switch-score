@@ -163,8 +163,8 @@ footer h2 { color: var(--fg); font-size: 14px; margin-bottom: 4px; }
 .field label { font-weight: 500; letter-spacing: 0.03em; font-size: 11px; }
 #team, #sort { font-size: 12.5px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 0; background: var(--bg); color: var(--fg); min-width: 0; max-width: 100%; }
 .slider { display: flex; align-items: center; gap: 10px; font-size: 12px; }
-#w, #sw { width: 170px; max-width: 50vw; accent-color: var(--tall); }
-#wout, #swout { font-variant-numeric: tabular-nums; color: var(--fg); min-width: 11ch; }
+#sw { width: 170px; max-width: 50vw; accent-color: var(--tall); }
+#swout { font-variant-numeric: tabular-nums; color: var(--fg); min-width: 11ch; }
 .lineups { display: grid; gap: 10px; }
 .lu { border: 1px solid var(--line); padding: 12px 14px; display: grid; gap: 10px; background: var(--bg); }
 .lu.dream { border: 1px dashed var(--tall); background: var(--tall-soft); margin-bottom: 12px; }
@@ -179,7 +179,7 @@ footer h2 { color: var(--fg); font-size: 14px; margin-bottom: 4px; }
 .tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
 .tag { font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid var(--hair); padding: 0 5px; color: var(--muted); }
 .none { font-size: 14px; color: var(--muted); }
-.legend { font-size: 13px; color: var(--muted); }
+.legend { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
 .legend b { color: var(--fg); font-family: var(--mono); font-weight: 500; font-size: 12px; }
 @media (max-width: 980px) { .facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .facts span { border-bottom: 1px solid var(--hair); } }
 @media (max-width: 760px) {
@@ -291,7 +291,6 @@ footer h2 { color: var(--fg); font-size: 14px; margin-bottom: 4px; }
         <option value="sw_zd">Switch defense end</option>
         <option value="diff">Difference (plays taller)</option>
         <option value="eff">Plays like (tallest)</option>
-        <option value="psize">Positional size</option>
         <option value="vers">Versatility</option>
         <option value="stop">Stopper</option>
         <option value="dpm">DPM</option>
@@ -311,25 +310,21 @@ footer h2 { color: var(--fg); font-size: 14px; margin-bottom: 4px; }
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="ps-title">
-    <h2 id="ps-title"><span class="no">3.0</span>Positional size lineups</h2>
-    <p class="sub"><b>Positional Size</b> flips the question: is a player bigger than the job they do? <b>Size</b> is Length adjusted for build: it adds half an inch for every BMI point above the league median (24.6) and takes off half an inch for every point below. In the matchup data, heavier players guard taller opponents than lighter players of the same height, by about that much. <b>Role Height</b> is the size a player's stat line usually comes with (assists, threes, steals, blocks, rebounds, rim attempts). Size minus Role Height, pulled toward zero for small samples the same way as Effective Height, is their Positional Size. A 6'9" player with a typical 6'4" skill set and plenty of minutes is about +4.</p>
-    <p class="sub">The lineup finder tries every five-man group from a team's 10 most-used players. It keeps lineups that have a ball-handler, three shooters and a big man who protects the rim, gives a bonus for a second shot blocker, then ranks them by Switch Score, positional size and quality (DPM, databallr's impact rating). The Switch slider sets how much of each player's value comes from Switch Score (30% by default), and the size vs. quality slider splits the rest.</p>
+  <section class="panel" aria-labelledby="lf-title">
+    <h2 id="lf-title"><span class="no">3.0</span>Lineup finder</h2>
+    <p class="sub">This puts Switch Score to work: which five players can cover for each other and still be good? The finder tries every five-man group from a team's 10 most-used players and ranks them by <b>Switch Score</b> and <b>quality</b> (DPM, databallr's impact rating). The slider sets how much each one counts.</p>
+    <p class="sub">Every lineup needs a ball-handler, three shooters and a big man who protects the rim. A second shot blocker earns a small bonus.</p>
     <div class="lu-controls">
       <div class="field">
         <label for="team">Team</label>
         <select id="team"></select>
       </div>
       <div class="field">
-        <label for="w">Size vs. quality</label>
-        <div class="slider"><span>Quality</span><input id="w" type="range" min="0" max="100" step="10" value="50"><span>Size</span><output id="wout" for="w"></output></div>
-      </div>
-      <div class="field">
-        <label for="sw">Switch Score weight</label>
-        <div class="slider"><span>0%</span><input id="sw" type="range" min="0" max="60" step="10" value="30"><span>60%</span><output id="swout" for="sw"></output></div>
+        <label for="sw">Quality vs. Switch Score</label>
+        <div class="slider"><span>Quality</span><input id="sw" type="range" min="0" max="100" step="10" value="50"><span>Switch</span><output id="swout" for="sw"></output></div>
       </div>
     </div>
-    <p class="legend">Tags: <b>Handler</b> 7+ assists per 100 &middot; <b>Shooter</b> 5.5+ threes per 100 at 33% or better &middot; <b>Rim</b> 6'9" or taller with 1.3+ blocks per 100 &middot; <b>Rim help</b> 1.6+ blocks per 100 but shorter than 6'9". Every lineup needs a Rim player. Each extra rim protector (Rim or Rim help) adds +0.5 to the score. Numbers under each name: listed height, Positional Size, DPM, Switch Score.</p>
+    <p class="legend">Tags: <b>Handler</b> 7+ assists per 100 &middot; <b>Shooter</b> 5.5+ threes per 100 at 33% or better &middot; <b>Rim</b> 6'9" or taller with 1.3+ blocks per 100 &middot; <b>Rim help</b> 1.6+ blocks per 100 but shorter than 6'9". Every lineup needs a Rim player. Each extra rim protector (Rim or Rim help) adds +0.5 to the score. Numbers under each name: listed height, DPM, Switch Score.</p>
     <div id="dream"></div>
     <div class="lineups" id="lineups"></div>
   </section>
@@ -338,7 +333,7 @@ footer h2 { color: var(--fg); font-size: 14px; margin-bottom: 4px; }
     <h2>Notes on data</h2>
     <p>Sources: databallr for per-100 stats, wingspan, rim defense, DPM and defensive stats. NBA.com for listed heights, weights and matchup data. Rim FG% and rim defense start every player at a below-average baseline (25th percentile of the league), worth 25 rim attempts or 30 shots defended. The more shots a player has, the more their own number takes over, so a player who rarely finishes at or defends the rim gets a below-average score instead of a free pass. The table shows n/a for players under those shot counts. This early in the season, every number here moves a lot from week to week.</p>
     <p>Effective heights taller than the longest player in the league (7'6") are shown as 7'6"+, since the straight-line fit can't say how much taller than anyone a player really plays. The Difference column still shows the full amount.</p>
-    <p>Role Height comes from a regression of size on seven per-100 stats, which explains about 70% of the size differences between players. Versatility is a 0-100 rank of the weaker of two scores: guard skills (assists, threes, steals) and big skills (blocks, rebounds, rim attempts), so only players who do both rank high. Switch is a 0-100 rank of covering three positions on both ends without becoming a liability. See How it works at the top for how it is built and how stable it has been. Click any column header to sort by it. Stopper Score is a 0-100 rank from steals, deflections, stops, defensive DPM, FG% allowed, and how much the players they guard usually handle the offense. Quality is databallr's DPM, an estimate of points added per 100 possessions. Lineups are ones the finder thinks would work, not ones teams actually played. Teams with no lineup that covers every role are listed without one.</p>
+    <p>Versatility is a 0-100 rank of the weaker of two scores: guard skills (assists, threes, steals) and big skills (blocks, rebounds, rim attempts), so only players who do both rank high. Switch is a 0-100 rank of covering three positions on both ends without becoming a liability. See section 1.0 for how it is built and how stable it has been. Click any column header to sort by it. Stopper Score is a 0-100 rank from steals, deflections, stops, defensive DPM, FG% allowed, and how much the players they guard usually handle the offense. Quality is databallr's DPM, an estimate of points added per 100 possessions. Lineups are ones the finder thinks would work, not ones teams actually played. Teams with no lineup that covers every role are listed without one.</p>
   </footer>
 </main>
 
@@ -504,12 +499,11 @@ const ehPlaced = [], ehGap = 1.15 * parseFloat(getComputedStyle(svg.querySelecto
 });
 
 /* ---------- lineup finder ---------- */
-const stats = (k) => { const v = DATA.map((d) => d[k]); const m = v.reduce((a, b) => a + b, 0) / v.length; return [m, Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length)]; };
-const [mS, sS] = stats("psize"), [mB, sB] = stats("dpm");
-const [mW, sW] = stats("switch");
-DATA.forEach((d) => { d.zs = (d.psize - mS) / sS; d.zb = (d.dpm - mB) / sB; d.zw = d.switch == null ? 0 : (d.switch - mW) / sW; });
-let SW = 0.3; // share of each player's value that comes from Switch Score; the rest is split by the size vs. quality slider
-const pval = (d, w) => (1 - SW) * (w * d.zs + (1 - w) * d.zb) + SW * d.zw;
+const stats = (k) => { const v = DATA.map((d) => d[k]).filter((x) => x != null); const m = v.reduce((a, b) => a + b, 0) / v.length; return [m, Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length)]; };
+const [mB, sB] = stats("dpm"), [mW, sW] = stats("switch");
+DATA.forEach((d) => { d.zb = (d.dpm - mB) / sB; d.zw = d.switch == null ? 0 : (d.switch - mW) / sW; });
+// w = share of each player's value that comes from Switch Score; the rest is quality (DPM)
+const pval = (d, w) => w * d.zw + (1 - w) * d.zb;
 const isH = (d) => d.ast >= 7;
 const isS = (d) => d.fg3a >= 5.5 && (d.fg3p || 0) >= 0.33;
 const isR = (d) => d.height >= 81 && d.blk >= 1.3; // primary rim protector: a 6'9"+ big who blocks shots
@@ -554,26 +548,22 @@ function fillTeams(w, keep) {
     miss.map((r) => `<option value="${r.tm}">${r.tm} (no lineup)</option>`).join("");
   teamSel.value = keep || ok[0].tm;
 }
-const wIn = document.getElementById("w"), wOut = document.getElementById("wout");
 const swIn = document.getElementById("sw"), swOut = document.getElementById("swout");
 
 function card(title, lu, cls = "") {
   const f = lu.five.slice().sort((a, b) => a.height - b.height);
-  const size = f.reduce((a, d) => a + d.psize, 0);
   const dpm = f.reduce((a, d) => a + d.dpm, 0) / 5;
   const avgH = f.reduce((a, d) => a + d.height, 0) / 5;
   const avgSw = Math.round(f.reduce((a, d) => a + (d.switch ?? 0), 0) / 5);
   return `<article class="lu ${cls}">
-    <div class="lu-head"><strong>${esc(title)}</strong><span>Score <b>${sgn(lu.score)}</b></span>${rimBonus(f) > 0 ? `<span>Second rim protector <b>${sgn(rimBonus(f))}</b></span>` : ""}<span>Size <b>${sgn(size)}"</b></span><span>Avg Switch <b>${avgSw}</b></span><span>Avg DPM <b>${sgn(dpm)}</b></span><span>Avg height <b>${ft(avgH)}</b></span></div>
-    <div class="five">${f.map((d) => `<div class="pl"><span class="n">${esc(d.name)}</span><span class="m">${ft(d.height)} &middot; ${sgn(d.psize)}" &middot; DPM ${sgn(d.dpm)} &middot; Switch ${d.switch ?? "n/a"}</span><span class="tags">${d.tags.map((t) => `<span class="tag">${t}</span>`).join("")}</span></div>`).join("")}</div>
+    <div class="lu-head"><strong>${esc(title)}</strong><span>Score <b>${sgn(lu.score)}</b></span>${rimBonus(f) > 0 ? `<span>Second rim protector <b>${sgn(rimBonus(f))}</b></span>` : ""}<span>Avg Switch <b>${avgSw}</b></span><span>Avg DPM <b>${sgn(dpm)}</b></span><span>Avg height <b>${ft(avgH)}</b></span></div>
+    <div class="five">${f.map((d) => `<div class="pl"><span class="n">${esc(d.name)}</span><span class="m">${ft(d.height)} &middot; DPM ${sgn(d.dpm)} &middot; Switch ${d.switch ?? "n/a"}</span><span class="tags">${d.tags.map((t) => `<span class="tag">${t}</span>`).join("")}</span></div>`).join("")}</div>
   </article>`;
 }
 
 function renderLineups() {
-  const w = +wIn.value / 100;
-  SW = +swIn.value / 100;
-  wOut.textContent = `${100 - +wIn.value}% / ${wIn.value}%`;
-  swOut.textContent = `${swIn.value}%`;
+  const w = +swIn.value / 100;
+  swOut.textContent = `${100 - +swIn.value}% / ${swIn.value}%`;
   const starPool = DATA.filter((d) => d.min >= 300).sort((a, b) => pval(b, w) - pval(a, w)).slice(0, 30);
   const dream = bestLineups(starPool, w, 1)[0];
   document.getElementById("dream").innerHTML = dream ? card("Dream lineup (any team, 300+ min)", dream, "dream") : "";
@@ -584,11 +574,8 @@ function renderLineups() {
     : `<p class="none">No lineup from ${t}'s 10 most-used players has a ball-handler, three shooters and a rim protector.</p>`;
 }
 teamSel.addEventListener("change", renderLineups);
-const onWeights = () => { SW = +swIn.value / 100; fillTeams(+wIn.value / 100, teamSel.value); renderLineups(); };
-wIn.addEventListener("input", onWeights);
-swIn.addEventListener("input", onWeights);
-SW = +swIn.value / 100;
-fillTeams(+wIn.value / 100);
+swIn.addEventListener("input", () => { fillTeams(+swIn.value / 100, teamSel.value); renderLineups(); });
+fillTeams(+swIn.value / 100);
 renderLineups();
 
 /* ---------- table ---------- */
@@ -603,8 +590,7 @@ const COLS = [
   { key: "length", label: "Length", fmt: (d) => ft(d.length) },
   { key: "eff", label: "Plays like", cls: "eff", fmt: effTxt },
   { key: "diff", label: "Difference", fmt: diffCell },
-  { key: "psize", label: "Pos. size", cls: "sep", fmt: (d) => `<span class="${d.psize >= 0 ? "tall" : "short"}">${sgn(d.psize)}"</span>` },
-  { key: "wing", label: "Wingspan", fmt: (d) => (d.wing == null ? null : ft(d.wing)) },
+  { key: "wing", label: "Wingspan", cls: "sep", fmt: (d) => (d.wing == null ? null : ft(d.wing)) },
   { key: "bmi", label: "BMI", fmt: (d) => (d.bmi == null ? null : d.bmi.toFixed(1)) },
   { key: "stop", label: "Stopper", fmt: (d) => d.stop },
   { key: "vers", label: "Versatility", fmt: (d) => d.vers },

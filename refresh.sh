@@ -1,7 +1,7 @@
 #!/bin/zsh
 # One-command refresh: fetch everything, rebuild the stats, fill the page, run the checks.
 # Usage: ./refresh.sh [LAST_GAME_DATE]   e.g. ./refresh.sh 2026-12-15  (default: picked by tools/cutoff.py)
-set -e
+set -e -o pipefail  # stop before uploading if any step or check fails
 cd "${0:A:h}"
 tools/fetch_all.sh
 THRU=${1:-$(python3 tools/cutoff.py)}  # default: the last night databallr's totals cover

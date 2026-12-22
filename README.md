@@ -29,8 +29,7 @@ The page tracks this every update by splitting the season's games in half and ch
 ## Also on the page
 
 - **Effective Height:** how tall a player plays, from six "tall" stats (blocks, rebounds, rim attempts, rim finishing, rim defense), compared with his length (height plus half of any extra wingspan), with small samples pulled toward zero.
-- **Positional Size:** a player's size adjusted for build, minus the size his stat line usually comes with.
-- **Lineup finder:** the best five from each team's 10 most-used players that has a ball-handler, three shooters and a rim protector, ranked by Switch Score, positional size and DPM.
+- **Lineup finder:** the best five from each team's 10 most-used players that has a ball-handler, three shooters and a rim protector, ranked by Switch Score and DPM.
 
 ## Data
 
