@@ -22,9 +22,14 @@ Can a player cover three positions, on both ends, without becoming a liability? 
 - **Position from who he guards, not from his stats.** An earlier version also used the player's stat profile, which double-counted: a passing center got moved to forward and then lost credit for the passing that made him versatile.
 - **Unproven counts as below average.** A player who rarely guards a position starts below average there, so small samples can't produce a free pass.
 
-### Is it measuring something real?
+### Does it predict anything?
 
-The page tracks this every update by splitting the season's games in half and checking whether players' defense ends hold up from one half to the other. Through Nov 28 that correlation is 0.29, versus 0.05 for plain matchup FG% allowed, and it has risen as games accumulate (0.22 on Nov 20). Switch Score correlates 0.35 with DPM, so it is related to overall impact but measures something different.
+The Nov 20 scores were frozen and checked against the 189 games played after them, through Dec 20. The outcome is points saved per 100 possessions when guarding the player's other two spots, adjusted for position and time spent on each scorer.
+
+- The top third of players by defense end saved about 2.4 more points per 100 than the bottom third (95% range 0.6 to 4.3). The correlation is 0.20, against 0.08 for defensive DPM.
+- Repeating it with the Nov 28 scores and the 138 games after them gave a similar, slightly weaker result (0.16).
+
+Limits: the position and time adjustments were added after the first run showed that centers and short matchups skewed the raw numbers (0.29 before adjusting). A plain average of points saved predicted later defense better (0.30). The offense end has not been tested yet. An earlier version of this page reported split-half stability instead; that was dropped because a placebo score with no defensive skill in it was just as stable.
 
 ## Also on the page
 

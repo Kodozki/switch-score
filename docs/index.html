@@ -221,7 +221,8 @@ footer h2 { color: var(--fg); font-size: 14px; margin-bottom: 4px; }
         <div><span>Holds up guarding all three spots, one-spot skill set</span><span>middle</span></div>
         <div><span>Stuck at his own spot on both ends</span><span>low</span></div>
       </div>
-      <p class="sub" id="stab"></p>
+      <p class="sub"><b>Does it predict anything?</b> The Nov. 20 scores were frozen and checked against the 189 games played after them, through Dec. 20. When guarding their other two spots, the top third of players by defense end saved about <b>2.4 more points per 100 possessions</b> than the bottom third (95% range 0.6 to 4.3), after adjusting for position and time spent on each scorer. The correlation is 0.20, against 0.08 for defensive DPM.</p>
+      <p class="sub"><b>Limits.</b> The edge is modest. A plain average of points saved predicted later defense better (0.30), and the offense end has not been tested yet.</p>
       <div class="notes">
         <p class="note">Why the weakest spot and not the average: a switching defense gets attacked at its worst matchup, so that is the one that counts.</p>
         <p class="note">Why point guards and centers reach two spots: they have only one neighbor, so a one-up, one-down test would let them off easy.</p>
@@ -333,7 +334,7 @@ footer h2 { color: var(--fg); font-size: 14px; margin-bottom: 4px; }
     <h2>Notes on data</h2>
     <p>Sources: databallr for per-100 stats, wingspan, rim defense, DPM and defensive stats. NBA.com for listed heights, weights and matchup data. Rim FG% and rim defense start every player at a below-average baseline (25th percentile of the league), worth 25 rim attempts or 30 shots defended. The more shots a player has, the more their own number takes over, so a player who rarely finishes at or defends the rim gets a below-average score instead of a free pass. The table shows n/a for players under those shot counts. This early in the season, every number here moves a lot from week to week.</p>
     <p>Effective heights taller than the longest player in the league (7'6") are shown as 7'6"+, since the straight-line fit can't say how much taller than anyone a player really plays. The Difference column still shows the full amount.</p>
-    <p>Versatility is a 0-100 rank of the weaker of two scores: guard skills (assists, threes, steals) and big skills (blocks, rebounds, rim attempts), so only players who do both rank high. Switch is a 0-100 rank of covering three positions on both ends without becoming a liability. See section 1.0 for how it is built and how stable it has been. Click any column header to sort by it. Stopper Score is a 0-100 rank from steals, deflections, stops, defensive DPM, FG% allowed, and how much the players they guard usually handle the offense. Quality is databallr's DPM, an estimate of points added per 100 possessions. Lineups are ones the finder thinks would work, not ones teams actually played. Teams with no lineup that covers every role are listed without one.</p>
+    <p>Versatility is a 0-100 rank of the weaker of two scores: guard skills (assists, threes, steals) and big skills (blocks, rebounds, rim attempts), so only players who do both rank high. Switch is a 0-100 rank of covering three positions on both ends without becoming a liability. See section 1.0 for how it is built and tested. Click any column header to sort by it. Stopper Score is a 0-100 rank from steals, deflections, stops, defensive DPM, FG% allowed, and how much the players they guard usually handle the offense. Quality is databallr's DPM, an estimate of points added per 100 possessions. Lineups are ones the finder thinks would work, not ones teams actually played. Teams with no lineup that covers every role are listed without one.</p>
   </footer>
 </main>
 
@@ -358,13 +359,6 @@ DATA.forEach((d, i) => {
 const GN = { G: "guards", F: "forwards", C: "centers" };
 const SWM = META.switch;
 document.getElementById("swk").textContent = SWM.k;
-const steady = SWM.r_split >= 0.5 ? "fairly steady" : SWM.r_split >= 0.3 ? "partly steady" : "mostly noise so far";
-const fmtD = (s) => new Date(s + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
-document.getElementById("stab").innerHTML = `<b>Does it hold up?</b> The defense end is the noisy part, so it gets tested. Scoring games before ${fmtD(SWM.split_date)} and games after it separately, `
-  + `the ${SWM.n_split} players with enough possessions in both halves keep their defense end with a correlation of <b>${SWM.r_split.toFixed(2)}</b> `
-  + `(1 = same order both times, 0 = no relation), so it is ${steady}. For comparison, plain matchup FG% allowed comes in at ${SWM.r_fg.toFixed(2)}. `
-  + `The offense end uses season per-100 stats. `
-  + `This check reruns every time the data updates.`;
 const swRanked = DATA.filter((d) => d.switch != null).sort((a, b) => b.switch - a.switch);
 const bestBy = (k) => swRanked.slice().sort((a, b) => b[k] - a[k])[0];
 const bestO = bestBy("sw_zo"), bestD = bestBy("sw_zd");
@@ -373,7 +367,7 @@ document.getElementById("facts").innerHTML = [
   `<span>top 3<b class="tall">${swRanked.slice(0, 3).map((d) => esc(d.name)).join(", ")}</b></span>`,
   `<span>best offense end<b>${esc(bestO.name)} (${esc(bestO.played || bestO.pos)})</b></span>`,
   `<span>best defense end<b>${esc(bestD.name)} (${esc(bestD.played || bestD.pos)})</b></span>`,
-  `<span>split-half r (defense)<b>${SWM.r_split.toFixed(2)} <small style="color:var(--muted);font-size:11.5px">(FG% allowed: ${SWM.r_fg.toFixed(2)})</small></b></span>`,
+  `<span>backtest, top vs. bottom third<b>+2.4 <small style="color:var(--muted);font-size:11.5px">pts saved per 100</small></b></span>`,
 ].join("");
 
 /* ---------- Switch scatter: offense end (x) vs defense end (y), both scored within position ---------- */
